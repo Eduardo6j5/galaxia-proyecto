@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulación de Galaxia Espiral</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+    }
+    #grafico {
+      width: 100%;
+      height: 600px;
+    }
+    .control {
+      margin: 10px;
+    }
+    label {
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌌 Simulación de Galaxia Espiral</h1>
+
+  <!-- Controles -->
+  <div class="control">
+    <label>Masa central</label>
+    <input type="range" id="masa" min="0.5" max="5" step="0.5" value="1">
+  </div>
+  <div class="control">
+    <label>Velocidad angular</label>
+    <input type="range" id="omega" min="0" max="2" step="0.1" value="0.4">
+  </div>
+  <div class="control">
+    <label>Dispersión radial (z)</label>
+    <input type="range" id="disp" min="0.05" max="0.5" step="0.05" value="0.15">
+  </div>
+
+  <!-- Gráfico -->
+  <div id="grafico"></div>
+
+  <script>
+    // Generar estrellas
+    function generarEstrellas(N, brazos, k, disp, rmax) {
+      let r = Array.from({length:N}, () => Math.min(rmax, -Math.log(Math.random()) * (rmax/3)));
+      let arm_idx = Array.from({length:N}, () => Math.floor(Math.random()*brazos));
+      let theta_base = Array.from({length:N}, () => Math.random()*2*Math.PI);
+      let theta_disp = Array.from({length:N}, () => (Math.random()-0.5)*0.6);
+      let z = Array.from({length:N}, () => (Math.random()-0.5)*disp);
+
+      let x = [], y = [];
+      for (let i=0; i<N; i++) {
+        let arm_angle = 2*Math.PI*arm_idx[i]/brazos;
+        let theta = theta_base[i] + arm_angle + k*r[i] + theta_disp[i];
+        x.push(r[i]*Math.cos(theta));
+        y.push(r[i]*Math.sin(theta));
+      }
+      return {x,y,z,r};
+    }
+
+    // Actualizar gráfico
+    function actualizar() {
+      let masa = parseFloat(document.getElementById("masa").value);
+      let omega = parseFloat(document.getElementById("omega").value);
+      let disp = parseFloat(document.getElementById("disp").value);
+
+      let datos = generarEstrellas(1000, 2, 0.35, disp, 15);
+
+      Plotly.newPlot("grafico", [{
+        x: datos.x,
+        y: datos.y,
+        z: datos.z,
+        mode: "markers",
+        type: "scatter3d",
+        marker: {
+          size: 2,
+          color: datos.r.map(v => v*masa),
+          colorscale: "Plasma",
+          opacity: 0.8
+        }
+      }], {
+        scene: {
+          xaxis: {backgroundcolor:"black", showgrid:false, zeroline:false},
+          yaxis: {backgroundcolor:"black", showgrid:false, zeroline:false},
+          zaxis: {backgroundcolor:"black", showgrid:false, zeroline:false},
+          bgcolor:"black"
+        },
+        margin: {l:0, r:0, b:0, t:40},
+        title: "Galaxia Espiral Interactiva"
+      });
+    }
+
+    // Inicializar
+    actualizar();
+    document.querySelectorAll("input").forEach(el => el.oninput = actualizar);
+  </script>
+</body>
+</html>
